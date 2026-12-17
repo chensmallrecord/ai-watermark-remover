@@ -1,0 +1,38 @@
+{
+  "name": "@chensmallrecord/ai-watermark-remover",
+  "version": "0.1.0",
+  "description": "Local, UI-independent removal of visible corner marks on still images you own",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chensmallrecord/ai-watermark-remover.git"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./worker": "./src/worker.js"
+  },
+  "types": "./src/index.d.ts",
+  "main": "./src/index.js",
+  "files": [
+    "src",
+    "THIRD_PARTY_NOTICES.md",
+    "README.zh-CN.md",
+    "docs"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "benchmark": "node scripts/benchmark.mjs"
+  },
+  "keywords": [
+    "image-processing",
+    "gemini",
+    "notebooklm",
+    "watermark",
+    "canvas",
+    "web-worker"
+  ]
+}
