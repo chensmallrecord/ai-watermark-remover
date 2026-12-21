@@ -1,5 +1,7 @@
 # AI 图片去水印处理库
 
+**[在线使用 WatermarkPeel（watermarkpeel.com）](https://watermarkpeel.com/)**，直接在浏览器中去除 Gemini 和 NotebookLM 图片上的可见水印，无需安装软件或上传图片。
+
 [English](./README.md) · [接入自己的页面与自定义域名](./docs/integration.zh-CN.md) · [验证方法和样本来源](./docs/validation.md)
 
 这是一个可嵌入自有网站的免费 JavaScript 库。图片在浏览器里处理，无需上传、登录、推理 API 或第三方运行时。项目按 MIT 许可开放，页面设计和部署由接入方决定。
