@@ -1,5 +1,7 @@
 # AI Watermark Remover
 
+**[Try WatermarkPeel at watermarkpeel.com](https://watermarkpeel.com/)** — Remove visible watermarks from Gemini and NotebookLM images in your browser. No installation or upload required.
+
 [中文说明](./README.zh-CN.md) · [页面接入与自定义域名](./docs/integration.zh-CN.md) · [Test results](./docs/validation.md)
 
 Remove visible corner marks from **still images you own or have permission to edit**. An MIT-licensed JavaScript library for your own site, with TypeScript declarations and no runtime dependencies. The library works locally in a browser or module worker. It has no upload endpoint, API key, account, analytics or model download.
