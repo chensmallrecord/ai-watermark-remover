@@ -1,29 +1,52 @@
-# AI Watermark Remover
+<p align="center">
+  <a href="https://watermarkpeel.com/"><img src="https://watermarkpeel.com/icon.svg" width="76" height="76" alt="WatermarkPeel"></a>
+</p>
 
-**[Try WatermarkPeel at watermarkpeel.com](https://watermarkpeel.com/)** — Remove visible watermarks from Gemini and NotebookLM images in your browser. No installation or upload required.
+<h1 align="center">AI Watermark Remover</h1>
 
-[中文说明](./README.zh-CN.md) · [页面接入与自定义域名](./docs/integration.zh-CN.md) · [Test results](./docs/validation.md)
+<p align="center">
+  Remove visible corner marks from Gemini and NotebookLM images in your browser.<br>
+  <strong>Local processing</strong> &nbsp;·&nbsp; Zero runtime dependencies &nbsp;·&nbsp; TypeScript declarations &nbsp;·&nbsp; <a href="./LICENSE">MIT</a>
+</p>
 
-Remove visible corner marks from **still images you own or have permission to edit**. An MIT-licensed JavaScript library for your own site, with TypeScript declarations and no runtime dependencies. The library works locally in a browser or module worker. It has no upload endpoint, API key, account, analytics or model download.
+<p align="center">
+  <strong><a href="https://watermarkpeel.com/">Try the editor at watermarkpeel.com ↗</a></strong>
+</p>
 
-![Synthetic crops of a Gemini sparkle on overlapping curves and a NotebookLM label below a chart, before and after processing](./docs/example.png)
+<p align="center">
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="#supported-marks">Supported marks</a> &nbsp;·&nbsp;
+  <a href="#api">API</a> &nbsp;·&nbsp;
+  <a href="./docs/validation.md">Test results</a> &nbsp;·&nbsp;
+  <a href="./README.zh-CN.md">中文说明</a>
+</p>
 
-*These are controlled test images. [Generate the comparison](./scripts/example.mjs) using the same code as the library. Results on real images vary.*
+![Before and after processing a Gemini sparkle over curved lines and a NotebookLM label below a chart](./docs/example.png)
 
-## Use it
+<p align="center">
+  <sub>Two synthetic examples processed by this library. Results vary with the background and image quality. <a href="./scripts/example.mjs">Reproduce the comparison</a></sub>
+</p>
 
-Install directly from this repository. No npm registry publication is required. Pin a reviewed commit in production.
+## Quick start
+
+**Just editing an image?** Open [WatermarkPeel](https://watermarkpeel.com/), select a PNG, JPEG or WebP, then compare the original with the preview before downloading. Only edit images you own or have permission to modify.
+
+**Building your own editor?** Install the JavaScript library from GitHub. Pin a reviewed commit for production.
 
 ```sh
 npm install github:chensmallrecord/ai-watermark-remover
 ```
+
+Pass a browser `File` to `cleanInWorker`. The library runs in a disposable Web Worker without uploading the image, downloading a model or calling an API.
 
 ```js
 import { cleanInWorker } from '@chensmallrecord/ai-watermark-remover'
 
 export async function preview(file, signal) {
   const result = await cleanInWorker(file, { provider: 'auto', signal })
+
   if (!result.changed) return { original: file }
+
   return {
     original: file,
     preview: result.blob,
@@ -33,57 +56,102 @@ export async function preview(file, signal) {
 }
 ```
 
-For a plain static site, serve the entire [src](./src) directory from the same origin and import `./src/index.js` as an ES module. Keep the [license](./LICENSE) and [third-party notices](./THIRD_PARTY_NOTICES.md) with your distribution. Your page, styling, hosting and domain remain separate.
+> [!TIP]
+> If you know the image source, set `provider` to `'gemini'` or `'notebooklm'`. This narrows the search and reduces the chance of matching a similar symbol.
 
-## What works
+<details>
+<summary><strong>Use the library on a static site without a bundler</strong></summary>
 
-| Provider | Best input | How it works |
+Serve the entire [src directory](./src) from the same origin as your page. Import `./src/index.js` as an ES module. Keep the [license](./LICENSE) and [third-party notices](./THIRD_PARTY_NOTICES.md) with your distribution.
+
+[页面接入与自定义域名指南](./docs/integration.zh-CN.md)
+
+</details>
+
+## Supported marks
+
+| Provider | Best input | What the library does |
 | --- | --- | --- |
-| `gemini` | Original Gemini / Nano Banana exports with a white sparkle | Match multiple sizes and insets, estimate opacity from edge pairs and invert the blend. A soft-edge variant also receives local repair. |
-| `notebooklm` | PNG infographics with a NotebookLM or Gemini Notebook footer | Match the actual glyphs and interpolate across their strokes. Plain and gently graded backgrounds work best. |
-| `doubao` | White 豆包AI生成 label, experimental | Match a scaled label, reverse its blend and refine the edges. Compressed copies can show faint outlines. |
-| `manual` | Other small marks on simple backgrounds | Pass an explicit rectangle in original image pixels. Everything opaque inside the selection may be replaced. |
-
-`auto` tries Gemini, NotebookLM and Doubao in that order. It processes at most one match. If you know the source, choose that provider. Preview all changes before saving. A low-confidence input can be skipped, and a similar-looking symbol can occasionally trigger a match.
+| `auto` | Unknown source | Tries Gemini, NotebookLM and Doubao in order. Stops after one match. |
+| `gemini` | Original Gemini or Nano Banana export with a white sparkle | Matches the size and inset, estimates opacity and reverses the blend. Repairs soft edges locally. |
+| `notebooklm` | PNG infographic with a NotebookLM or Gemini Notebook footer | Matches the letters and fills their strokes from nearby pixels. Works best on flat colors and gentle gradients. |
+| `doubao` | White 豆包AI生成 label | **Experimental.** Reverses the blend and refines edges. Compressed copies may retain a faint outline. |
+| `manual` | Small mark on a simple background | Repairs a rectangle you select in original image pixels. Any opaque pixel inside it may change. |
 
 ## API
 
-| Export | Result |
+| Function | Use it to |
 | --- | --- |
-| `detectWatermark(pixels, options?)` | Match or `null`. No mutation. |
-| `removeWatermark(pixels, options?)` | Synchronous RGBA result. Reads `{ width, height, data }` with 8-bit RGBA bytes. Also works in Node.js. |
-| `cleanImage(file, options?)` | Browser `Promise` returning a file result on the current thread. |
-| `cleanInWorker(file, options?)` | Same interface using a disposable module worker. Supports cancellation during processing. |
-| `cleanBatch(files, options?)` | Async generator. Set `worker: true` for sequential worker processing. File errors are isolated. |
+| `cleanInWorker(file, options?)` | Process a file off the main thread with cancellation support. |
+| `cleanImage(file, options?)` | Process a file on the main thread when module workers or worker canvases are unavailable. |
+| `cleanBatch(files, options?)` | Iterate over results asynchronously. Each file has its own result or error. |
+| `detectWatermark(pixels, options?)` | Find a match without changing the input. Returns `null` if nothing matches. |
+| `removeWatermark(pixels, options?)` | Process 8-bit RGBA data synchronously in a browser or Node.js. |
 
-See the [complete types](./src/index.d.ts). Every result includes `changed`, `changedPixels` and `match`. The file API returns the **original Blob** when skipped. A changed result contains a new PNG at the decoded dimensions. `match.bounds` is the mark itself and `match.region` includes any extra repaired edge. `score` is a heuristic, not a probability.
+### Reading a result
+
+- **Changed** — `result.blob` contains a PNG at the decoded dimensions. Use `match.bounds` to outline the mark or `match.region` to show the full repair.
+- **Skipped** — `result.blob` is the original Blob and `match` is `null`. The detector may skip a low-confidence match.
+- **Diagnostics** — `changedPixels` counts modified pixels. Treat `match.score` as a heuristic, never a probability.
+
+Pixel functions accept `{ width, height, data }` with 8-bit RGBA bytes. Pass an `AbortSignal` as `signal` to cancel a file or batch. See the [TypeScript declarations](./src/index.d.ts) for all options and return types.
+
+<details>
+<summary><strong>Repair a selected rectangle</strong></summary>
 
 ```js
-import { cleanImage, cleanBatch } from '@chensmallrecord/ai-watermark-remover'
+import { cleanImage } from '@chensmallrecord/ai-watermark-remover'
 
 const repaired = await cleanImage(file, {
   provider: 'manual',
   region: { x: 890, y: 925, width: 110, height: 36 },
 })
+```
 
-for await (const item of cleanBatch(files, { provider: 'notebooklm', worker: true })) {
+</details>
+
+<details>
+<summary><strong>Process a batch of NotebookLM images</strong></summary>
+
+```js
+import { cleanBatch } from '@chensmallrecord/ai-watermark-remover'
+
+const options = { provider: 'notebooklm', worker: true }
+
+for await (const item of cleanBatch(files, options)) {
   if (item.error) console.warn(item.index, item.error.message)
   else if (item.result.changed) await savePreview(item.result.blob, item.file.name)
 }
 ```
 
-`savePreview` is supplied by your app. Pass an `AbortSignal` as `signal` to cancel a file or batch. If module workers or worker canvases are unavailable, call `cleanImage` on the main thread.
+Your app supplies `savePreview`. With `worker: true`, files run sequentially in workers.
+
+</details>
 
 ## Limits
 
-- Input is a local still PNG, JPEG or WebP up to 64 MiB, 24 megapixels and 16,384 pixels per side. Manual selections have a one-megapixel limit. Smaller devices may run out of canvas memory earlier.
-- A semi-transparent overlay can be estimated. Opaque pixels, lossy compression, cropping, or an unknown mark can prevent faithful reconstruction. The algorithm skips non-opaque pixels. Canvas export can change color handling and omit EXIF, profiles or provenance metadata. Keep the source.
-- This library targets visible marks only. It does not detect or target SynthID and makes no claim about the survival of hidden signals after re-encoding. Respect attribution, licensing and disclosure requirements. It does not process video, animations, PDFs or presentations.
+| Still images | File size | Total pixels | Longest side | Manual selection |
+| --- | --- | --- | --- | --- |
+| PNG, JPEG, WebP | 64 MiB | 24 MP | 16,384 px | 1 MP |
+
+Devices with limited canvas memory may reach smaller limits. The library excludes video, animations, PDFs and presentations.
+
+**Keep the original.** Opaque marks, compression and cropping can prevent faithful reconstruction. The algorithm skips non-opaque pixels. Canvas export can change color handling and omit EXIF, color profiles or provenance metadata.
+
+**Visible marks only.** The library does not detect or target SynthID. It makes no guarantees about hidden signals after re-encoding. Respect attribution, licensing and disclosure requirements.
 
 ## Development
 
-Run `npm test` with Node.js 20+ for offline tests. No package installation is needed for those tests. [Validation instructions](./docs/validation.md) cover the separate browser tests, optional public corpus and reproducible mask generation.
+Run the offline tests with Node.js 20 or later. No package installation is required for these tests.
+
+```sh
+npm test
+```
+
+The [validation guide](./docs/validation.md) covers browser tests, the optional public corpus and reproducible mask generation.
 
 ## License and attribution
 
-[MIT](./LICENSE). Numerical templates are derived from MIT-licensed calibration assets. See [third-party notices](./THIRD_PARTY_NOTICES.md) for exact files, authors and terms. Provider names identify compatibility. This is an independent project.
+Released under the [MIT License](./LICENSE). Numerical templates come from MIT-licensed calibration assets. See the [third-party notices](./THIRD_PARTY_NOTICES.md) for files, authors and terms.
+
+This independent project uses provider names to identify compatibility.
